@@ -17,13 +17,13 @@
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.4",
 		"@types/node": "^25.3.5",
-		"tsdown": "^0.21.5",
+		"tsdown": "^0.23.10",
 		"typescript": "7.0.2",
 		"vitest": "^2.1.8"
 	},
 	"dependencies": {
 		"@actions/core": "^3.0.0",
 		"@actions/github": "^9.0.0",
-		"@unveil/identity": "^3.3.0"
+		"@unveil/identity": "^3.3.1"
 	}
 }
