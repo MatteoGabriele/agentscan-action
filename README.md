@@ -37,6 +37,7 @@ The action will run automatically on new and reopened pull requests, and on newl
 ### Inputs
 
 - **github-token** (optional): GitHub token for API access (default: `${{ github.token }}`)
+- **number** (optional): Number of the PR or issue to analyze, for workflows that aren't triggered by one, such as `schedule` or `workflow_dispatch` (default: the PR or issue that triggered the workflow)
 - **allowed-users** (optional): Comma-separated list of usernames to skip from scanning
 - **trusted-author-associations** (optional): Comma-separated list of author associations to skip from scanning (`collaborator`, `contributor`, `first_timer`, `first_time_contributor`, `member`, `owner`)
 - **scan-pull-requests** (optional): Whether to analyze pull request authors (default: `true`)

@@ -96,6 +96,7 @@ describe("AgentScan Action", () => {
 			updateComment: Mock;
 			addLabels: Mock;
 			update: Mock;
+			get: Mock;
 		};
 	};
 
@@ -120,6 +121,7 @@ describe("AgentScan Action", () => {
 				updateComment: vi.fn().mockResolvedValue({}),
 				addLabels: vi.fn().mockResolvedValue({}),
 				update: vi.fn().mockResolvedValue({}),
+				get: vi.fn().mockResolvedValue({ data: {} }),
 			},
 		};
 
@@ -2042,6 +2044,92 @@ describe("AgentScan Action", () => {
 				"false",
 			);
 			expect(core.setFailed).not.toHaveBeenCalled();
+		});
+	});
+
+	describe("number input", () => {
+		const setupScheduledRun = (item: Record<string, unknown> = {}) => {
+			setupCommonMocks();
+			Object.defineProperty(github, "context", {
+				value: { ...mockContext, actor: "maintainer", payload: {} },
+				configurable: true,
+			});
+			return mockGetOctokit({
+				issues: {
+					get: vi.fn().mockResolvedValue({
+						data: {
+							number: 42,
+							user: { login: "pr-author" },
+							author_association: "CONTRIBUTOR",
+							...item,
+						},
+					}),
+				},
+			});
+		};
+
+		it("scans the author of the given PR", async () => {
+			setupInputs({ number: "42", "comment-on-organic": "true" });
+			const mockOctokit = setupScheduledRun({ pull_request: {} });
+
+			await run();
+
+			expect(mockOctokit.rest.issues.get).toHaveBeenCalledWith({
+				owner: "test-owner",
+				repo: "test-repo",
+				issue_number: 42,
+			});
+			expect(core.setOutput).toHaveBeenCalledWith("username", "pr-author");
+			expect(mockOctokit.rest.issues.createComment).toHaveBeenCalledWith(
+				expect.objectContaining({ issue_number: 42 }),
+			);
+			expect(core.setFailed).not.toHaveBeenCalled();
+		});
+
+		it("applies scan-issues when the number is an issue", async () => {
+			setupInputs({ number: "42" });
+			const mockOctokit = setupScheduledRun();
+
+			await run();
+
+			expect(core.info).toHaveBeenCalledWith(
+				"Skipping analysis: issue scanning is disabled",
+			);
+			expect(mockOctokit.rest.users.getByUsername).not.toHaveBeenCalled();
+		});
+
+		it("applies trusted-author-associations", async () => {
+			setupInputs({
+				number: "42",
+				"trusted-author-associations": "contributor",
+			});
+			const mockOctokit = setupScheduledRun({ pull_request: {} });
+
+			await run();
+
+			expect(mockOctokit.rest.users.getByUsername).not.toHaveBeenCalled();
+		});
+
+		it("fails on an invalid number", async () => {
+			setupInputs({ number: "abc" });
+			const mockOctokit = setupScheduledRun();
+
+			await run();
+
+			expect(core.setFailed).toHaveBeenCalledWith(
+				'Invalid PR or issue number "abc"',
+			);
+			expect(mockOctokit.rest.issues.get).not.toHaveBeenCalled();
+		});
+
+		it("fails instead of scanning the actor when the author is missing", async () => {
+			setupInputs({ number: "42" });
+			const mockOctokit = setupScheduledRun({ pull_request: {}, user: null });
+
+			await run();
+
+			expect(core.setFailed).toHaveBeenCalledWith("No author found for #42");
+			expect(mockOctokit.rest.users.getByUsername).not.toHaveBeenCalled();
 		});
 	});
 });
