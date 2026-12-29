@@ -7,6 +7,10 @@ inputs:
     description: "GitHub token"
     required: false
     default: ${{ github.token }}
+  number:
+    description: "Number of the PR or issue to analyze. Defaults to the one that triggered the workflow. Useful for scheduled or manual runs."
+    required: false
+    default: ""
   allowed-users:
     description: "List of usernames to skip from scanning. Can use array syntax in workflow YAML."
     required: false

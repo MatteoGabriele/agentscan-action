@@ -251,6 +251,34 @@ async function run() {
 		);
 
 		const context = github.context;
+
+		// Scheduled and manual runs carry no PR/issue in their payload, so load the
+		// requested one.
+		const numberInput = core.getInput("number").trim();
+		if (numberInput) {
+			if (!/^[1-9]\d*$/.test(numberInput)) {
+				throw new Error(`Invalid PR or issue number "${numberInput}"`);
+			}
+
+			const { data } = await github.getOctokit(token).rest.issues.get({
+				owner: context.repo.owner,
+				repo: context.repo.repo,
+				issue_number: Number(numberInput),
+			});
+
+			// Without this, the scan would fall back to whoever triggered the run.
+			// Almost impossible, since even if an account gets deleted, GitHub assigns it to a user
+			// called "ghost", but just to be safe, we throw this.
+			if (!data.user) {
+				throw new Error(`No author found for #${numberInput}`);
+			}
+
+			const item = { ...data, body: data.body ?? undefined };
+			context.payload = data.pull_request
+				? { pull_request: item }
+				: { issue: item };
+		}
+
 		// issue_comment events are only of interest to the honeypot, which needs
 		// to see the contributor's reply to the bait comment.
 		const isCommentEvent =
